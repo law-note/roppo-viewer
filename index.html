@@ -672,11 +672,11 @@ function layoutPage(){
   const n = danPref || Math.max(2, Math.min(4, Math.round(ch / 195)));
   const pitch = Math.floor(ch / n);                       // n 段でちょうど1画面
   const avail = pitch - 16;                               // 段間は最低 16px
-  const base = cw < 600 ? 12 : 11;                         // 文字の大きさの目安px（スマホは小さくしすぎない）
+  const base = 12;                                        // 文字の大きさpx
   const chars = Math.floor(avail / base);                 // 1行の字数。段数を減らすほど増える
-  const fs = Math.floor(avail / chars * 4) / 4;           // 余りの分だけ文字を広げる
+  const fs = cw < 600 ? Math.floor(avail / chars * 4) / 4 : base;   // スマホだけ余りの分を文字に回して大きめに
   const colh = chars * fs;                                // 段の高さは文字の整数倍、端数は段間へ
-  const lh = Math.round(fs * 1.7);
+  const lh = Math.round(fs * 1.5);
   const w = Math.floor((Math.min(cw, 1240) - (cw < 600 ? 20 : 48)) / lh) * lh;
   const gap = pitch - colh;
   const st = page.style;
