@@ -101,7 +101,8 @@ mark{background:var(--mark); color:inherit; border-radius:2px; padding:0 1px}
 /* ---------- map bar ---------- */
 #mapbar{
   flex:0 0 auto; position:relative; display:flex; height:17px;
-  border-bottom:1px solid var(--border); background:var(--panel); user-select:none;
+  border-bottom:1px solid var(--border); background:var(--panel);
+  user-select:none; -webkit-user-select:none; touch-action:none;
 }
 #mapbar .seg{
   position:relative; display:flex; align-items:center; justify-content:center;
@@ -115,7 +116,15 @@ mark{background:var(--mark); color:inherit; border-radius:2px; padding:0 1px}
 #mapbar .seg:hover span{opacity:1}
 #mapmark{
   position:absolute; top:0; bottom:0; width:2.5px; background:#e11d48;
-  box-shadow:0 0 6px rgba(225,29,72,.7); pointer-events:none; transition:left .15s;
+  box-shadow:0 0 6px rgba(225,29,72,.7); cursor:ew-resize; transition:left .15s;
+}
+#mapmark::before{content:""; position:absolute; top:0; bottom:0; left:-6px; right:-6px}   /* つかめる範囲 */
+body.mapdrag #mapmark{transition:none}
+body.mapdrag, body.mapdrag #mapbar .seg{cursor:ew-resize; user-select:none; -webkit-user-select:none}
+#maptip{   /* 動かしている間の行き先。指で隠れないようバーの上に出す */
+  position:fixed; z-index:60; display:none; pointer-events:none;
+  max-width:min(340px, calc(100vw - 12px)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  padding:3px 10px; border-radius:6px; background:var(--fg); color:var(--bg); font-size:12.5px; line-height:1.5;
 }
 
 /* ---------- main split ---------- */
@@ -352,6 +361,7 @@ body.tocdrag{cursor:col-resize; user-select:none; -webkit-user-select:none}
 </header>
 
 <div id="mapbar" title=""></div>
+<div id="maptip"></div>
 
 <div id="main">
   <div id="backdrop"></div>
@@ -687,7 +697,7 @@ function buildMap(){
     const short = n.title.includes('　') ? n.title.split('　').slice(1).join('　') : n.title;
     html += `<div class="seg" data-id="${n.id}" style="flex-grow:${n.artCount};background:color-mix(in oklab, hsl(${hue} 65% 55%) 22%, var(--panel))" title="${esc(n.title)}（${esc(nodeRange(n))}条）"><span>${esc(short)}</span></div>`;
   });
-  bar.innerHTML = html + '<div id="mapmark"></div>';
+  bar.innerHTML = html + '<div id="mapmark" title="左右に動かすと、その場所の条へ移ります"></div>';
 }
 
 /* ================= 縦書き（段組）の寸法 ================= */
@@ -844,6 +854,7 @@ function updateCrumbs(sp){
 }
 
 function updateToc(sp){
+  if (mapDrag) return;               // 上のバーを動かしている間は目次を動かさない（離したときにまとめて合わせる）
   const sb = $('sidebar');
   sb.querySelectorAll('.trow.cur').forEach(el => el.classList.remove('cur'));
   if (!sp.path.length) return;
@@ -864,7 +875,7 @@ function updateToc(sp){
 
 function updateMap(sp){
   const mark = $('mapmark');
-  if (!mark || !S.arts.length) return;
+  if (!mark || !S.arts.length || mapDrag) return;
   const pct = Math.min(99.8, (sp.art + 0.5) / S.arts.length * 100);
   mark.style.left = pct + '%';
   const top = sp.path[0];
@@ -1160,10 +1171,55 @@ $('crumbs').addEventListener('click', e => {
   const cr = e.target.closest('.cr');
   if (cr) scrollToDom(cr.dataset.id);
 });
-$('mapbar').addEventListener('click', e => {
-  const seg = e.target.closest('.seg');
-  if (seg) scrollToDom(seg.dataset.id);
+// 上のバー: 押した所、または赤い線を動かした所に相当する条へ移る（位置の割合で決める。精度は求めない）。
+// 動かしている間は線と行き先の表示だけを動かし、本文は手が止まったときと離したときに移す
+// （動かすたびに本文を移すと、画面がちらついて読めないため）
+let mapDrag = null;                  // {x:押した位置, art:行き先, gone:移り終えた行き先, timer}
+function mapMove(x){
+  const r = $('mapbar').getBoundingClientRect();
+  const p = Math.max(0, Math.min(1, (x - r.left) / r.width));
+  mapDrag.art = Math.min(S.arts.length - 1, Math.floor(p * S.arts.length));
+  $('mapmark').style.left = Math.min(99.8, p * 100) + '%';
+  const a = S.arts[mapDrag.art], tip = $('maptip');
+  const n = S.nodes.get(a.path[1] || a.path[0]);
+  tip.textContent = a.disp + '条' + (n ? '　' + n.title : '');   // 見出しが長いと後ろが省かれるので、条を先に
+  tip.style.display = 'block';
+  tip.style.top = Math.max(4, r.top - tip.offsetHeight - 5) + 'px';
+  tip.style.left = Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, x - tip.offsetWidth / 2)) + 'px';
+  clearTimeout(mapDrag.timer);
+  mapDrag.timer = setTimeout(mapGo, 120);
+}
+function mapGo(){
+  if (!mapDrag || !S || !S.arts[mapDrag.art] || mapDrag.art === mapDrag.gone) return;
+  mapDrag.gone = mapDrag.art;
+  const i = S.spies.findIndex(sp => sp.dom === 'a' + S.arts[mapDrag.art].ord);
+  if (i < 0) return;
+  if (!tops) computeTops();
+  goSpy(i);
+  onScroll();
+}
+function endMapDrag(go){
+  if (!mapDrag) return;
+  clearTimeout(mapDrag.timer);
+  if (go && mapDrag.art !== null) mapGo();
+  mapDrag = null;
+  $('maptip').style.display = 'none';
+  document.body.classList.remove('mapdrag');
+  if (S && curSpyIdx >= 0){ updateToc(S.spies[curSpyIdx]); updateMap(S.spies[curSpyIdx]); }
+}
+$('mapbar').addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !S || !S.arts.length) return;
+  mapDrag = {x: e.clientX, art: null, gone: null, timer: 0};
+  try{ $('mapbar').setPointerCapture(e.pointerId); }catch(err){}
+  document.body.classList.add('mapdrag');
+  if (e.target.id !== 'mapmark') mapMove(e.clientX);   // 赤い線をつかんだだけでは動かさない
 });
+$('mapbar').addEventListener('pointermove', e => {
+  if (!mapDrag || (mapDrag.art === null && Math.abs(e.clientX - mapDrag.x) < 3)) return;
+  mapMove(e.clientX);
+});
+$('mapbar').addEventListener('pointerup', () => endMapDrag(true));
+$('mapbar').addEventListener('pointercancel', () => endMapDrag(false));
 $('hits').addEventListener('click', e => {
   const h = e.target.closest('.hit');
   if (h){
