@@ -950,7 +950,9 @@ function flushPos(){                 // 切替直前に旧法令の位置を確�
     localStorage.setItem('roppo.pos.' + curLawKey, String(curSpyIdx));
 }
 function restorePos(key){
-  const i = +(localStorage.getItem('roppo.pos.' + key) || 0);
+  const saved = localStorage.getItem('roppo.pos.' + key);
+  // 民法を初めて開いたとき（＝最初の画面）は1条から。ほかの法令は冒頭から
+  const i = saved !== null ? +saved : key === 'minpo' && S ? Math.max(0, S.spies.findIndex(sp => sp.label)) : 0;
   if (S && S.spies[i]){
     if (!tops) computeTops();
     goSpy(i);
