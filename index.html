@@ -413,8 +413,8 @@ let S = null;            // 現在表示中の parsed
 let curLawKey = null;
 let tops = null;         // spies の offsetTop キャッシュ
 let curSpyIdx = -1;
-let tate = localStorage.getItem('roppo.layout') === 'tate';   // 縦書き（段組）表示か
-let danPref = +(localStorage.getItem('roppo.dan') || 0);      // 1画面の段数（0 = 自動）
+let tate = localStorage.getItem('roppo.layout') !== 'yoko';   // 縦書き（段組）表示か。既定は縦書き
+let danPref = +(localStorage.getItem('roppo.dan') ?? 2);      // 1画面の段数（0 = 自動）。既定は2段
 let tocHidden = localStorage.getItem('roppo.toc') === 'hidden';   // パソコンで目次をしまっているか
 let tocW = +(localStorage.getItem('roppo.tocw') || 300);          // パソコンでの目次の幅px
 let tocDrag = null;      // 境界線をドラッグ中 {x:押した位置, moved, w:元の幅}
