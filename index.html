@@ -129,6 +129,7 @@ mark{background:var(--mark); color:inherit; border-radius:2px; padding:0 1px}
 .trow{
   display:flex; align-items:baseline; gap:4px; padding:3.5px 6px; border-radius:6px;
   cursor:pointer; line-height:1.45;
+  user-select:none; -webkit-user-select:none; touch-action:manipulation;   /* 2回押しで文字選択や拡大が起きないように */
 }
 .trow:hover{background:var(--accent-weak)}
 .trow.cur{background:var(--accent-weak); box-shadow:inset 2.5px 0 0 var(--accent)}
@@ -1121,17 +1122,38 @@ window.addEventListener('resize', () => { tops = null; onScroll(); });
 if (document.fonts && document.fonts.ready)
   document.fonts.ready.then(() => { tops = null; onScroll(); });
 
+// 目次: 下位のある行はクリックで開閉、ダブルクリックで本文へ。末端の行は開くものがないのでクリックで本文へ。
+// スマホでは dblclick が当てにならないため、2回のクリックの間隔と位置で判定する
+let tocTap = null;                    // 直前のクリック {tnode, t, x, y}
+let tocLeft = 0;                      // スマホで目次から本文へ移った時刻
+function tocJump(tnode){
+  if (tnode.querySelector(':scope > .tkids')) tnode.classList.add('open');   // 1回目のクリックで閉じた分を戻す
+  scrollToDom(tnode.dataset.id);
+  if ($('sidebar').classList.contains('show')) tocLeft = Date.now();
+  setSidebar(false);
+}
 $('sidebar').addEventListener('click', e => {
   const row = e.target.closest('.trow');
   if (!row) return;
-  const tnode = row.closest('.tnode');
+  const tnode = row.closest('.tnode'), p = tocTap, now = Date.now();
+  // 1回目の開閉で行がずれることがあるので、同じ行でなくても同じ位置なら2回目とみなす
+  if (p && (now - p.t < 400 || e.detail === 2) &&
+      (p.tnode === tnode || Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8)){
+    tocTap = null;
+    tocJump(p.tnode);
+    return;
+  }
   if (tnode.querySelector(':scope > .tkids')){
-    tnode.classList.toggle('open');   // 下位目次のある行（編・章など）→ 展開/折りたたみ
+    tocTap = {tnode, t: now, x: e.clientX, y: e.clientY};
+    tnode.classList.toggle('open');
   } else {
-    scrollToDom(row.dataset.id);      // 末端の行 → 本文へジャンプ
-    setSidebar(false);
+    tocTap = null;
+    tocJump(tnode);
   }
 });
+document.addEventListener('click', e => {   // 目次が閉じた直後の余分なタップを、下にある本文側のボタンに当てない
+  if (Date.now() - tocLeft < 400){ e.stopPropagation(); e.preventDefault(); }
+}, true);
 $('crumbs').addEventListener('click', e => {
   const cr = e.target.closest('.cr');
   if (cr) scrollToDom(cr.dataset.id);
