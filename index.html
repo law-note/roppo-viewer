@@ -100,7 +100,7 @@ mark{background:var(--mark); color:inherit; border-radius:2px; padding:0 1px}
 
 /* ---------- map bar ---------- */
 #mapbar{
-  flex:0 0 auto; position:relative; display:flex; height:30px;
+  flex:0 0 auto; position:relative; display:flex; height:17px;
   border-bottom:1px solid var(--border); background:var(--panel); user-select:none;
 }
 #mapbar .seg{
@@ -108,7 +108,7 @@ mark{background:var(--mark); color:inherit; border-radius:2px; padding:0 1px}
   flex-basis:0; min-width:0; cursor:pointer; border-right:1px solid var(--border); overflow:hidden;
 }
 #mapbar .seg span{
-  font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-size:11px; line-height:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   padding:0 6px; color:var(--fg); opacity:.75;
 }
 #mapbar .seg.on span{opacity:1; font-weight:700}
@@ -310,6 +310,7 @@ body.tocdrag{cursor:col-resize; user-select:none; -webkit-user-select:none}
 @media (max-width:800px){
   #backdrop.show{display:block}
   #divider{display:none}
+  #mapbar{height:22px}   /* 指で押せるよう少し高めに */
   #menubtn{
     display:block; border:1px solid var(--border); background:transparent;
     border-radius:7px; padding:5px 10px; font-size:14px; cursor:pointer;
