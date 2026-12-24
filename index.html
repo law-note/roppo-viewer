@@ -121,8 +121,8 @@ mark{background:var(--mark); color:inherit; border-radius:2px; padding:0 1px}
 /* ---------- main split ---------- */
 #main{flex:1; display:flex; min-height:0}
 #sidebar{
-  flex:0 0 300px; overflow:auto; background:var(--panel);
-  border-right:1px solid var(--border); padding:8px 6px 40px; font-size:13px;
+  flex:0 0 min(var(--tocw, 300px), 50vw); overflow:auto; background:var(--panel);
+  padding:8px 6px 40px; font-size:13px;
 }
 .tnode>.tkids{display:none}
 .tnode.open>.tkids{display:block}
@@ -289,9 +289,27 @@ body.tate ruby rt{font-size:.5em}
   border-radius:9px; box-shadow:var(--shadow); padding:11px 16px; font-size:13px; max-width:340px; line-height:1.6;
 }
 #menubtn{display:none}
+/* 目次と本文の境界線（パソコン）: ドラッグで幅を変える。左端まで寄せるとしまい、左端の帯から引き出す */
+#divider{
+  flex:0 0 1px; position:relative; z-index:6; background:var(--border);
+  cursor:col-resize; touch-action:none; user-select:none; -webkit-user-select:none;
+}
+#divider::before{content:""; position:absolute; top:0; bottom:0; left:-4px; right:-5px}   /* つかめる範囲 */
+#divider:hover,body.tocdrag #divider{background:var(--accent); box-shadow:0 0 0 1px var(--accent)}
+body.tocdrag{cursor:col-resize; user-select:none; -webkit-user-select:none}
+@media (min-width:801px){
+  body.notoc #sidebar{display:none}
+  body.notoc #divider{
+    flex-basis:12px; background:var(--panel); border-right:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px;
+  }
+  body.notoc #divider::after{content:"›"}
+  body.notoc #divider:hover{background:var(--accent-weak); box-shadow:none}
+}
 #backdrop{display:none; position:fixed; inset:0; background:rgba(0,0,0,.28); z-index:35}
 @media (max-width:800px){
   #backdrop.show{display:block}
+  #divider{display:none}
   #menubtn{
     display:block; border:1px solid var(--border); background:transparent;
     border-radius:7px; padding:5px 10px; font-size:14px; cursor:pointer;
@@ -336,6 +354,7 @@ body.tate ruby rt{font-size:.5em}
 <div id="main">
   <div id="backdrop"></div>
   <aside id="sidebar"></aside>
+  <div id="divider" role="separator" aria-orientation="vertical" aria-label="目次と本文の境界"></div>
   <div id="right">
     <div id="crumbs">&nbsp;</div>
     <div id="content">
@@ -395,6 +414,9 @@ let tops = null;         // spies の offsetTop キャッシュ
 let curSpyIdx = -1;
 let tate = localStorage.getItem('roppo.layout') === 'tate';   // 縦書き（段組）表示か
 let danPref = +(localStorage.getItem('roppo.dan') || 0);      // 1画面の段数（0 = 自動）
+let tocHidden = localStorage.getItem('roppo.toc') === 'hidden';   // パソコンで目次をしまっているか
+let tocW = +(localStorage.getItem('roppo.tocw') || 300);          // パソコンでの目次の幅px
+let tocDrag = null;      // 境界線をドラッグ中 {x:押した位置, moved, w:元の幅}
 let T = null;            // 縦書きの寸法 {n:段数, pitch:段の間隔px, cw, ch:計算時の表示域}
 let pin = null;          // 縦書きでジャンプした先 {idx, top}。1段に複数の条が並ぶため、動かすまで現在位置を固定
 const $ = id => document.getElementById(id);
@@ -677,7 +699,7 @@ function layoutPage(){
   const fs = cw < 600 ? Math.floor(avail / chars * 4) / 4 : base;   // スマホだけ余りの分を文字に回して大きめに
   const colh = chars * fs;                                // 段の高さは文字の整数倍、端数は段間へ
   const lh = Math.round(fs * 1.5);
-  const w = Math.floor((Math.min(cw, 1240) - (cw < 600 ? 20 : 48)) / lh) * lh;
+  const w = Math.floor((Math.min(cw, 1600) - (cw < 600 ? 20 : 48)) / lh) * lh;
   const gap = pitch - colh;
   const st = page.style;
   st.setProperty('--dan', n);
@@ -730,7 +752,7 @@ function computeTops(){
 }
 function revalidate(){
   // 折返し変化（ウィンドウ幅・フォント等）を検知したら、直前に読んでいた位置へ再アンカー
-  if (!S) return;
+  if (!S || tocDrag) return;         // ドラッグ中は組み直さず、離したときに1回だけ
   if (tate && (content.clientWidth !== T.cw || content.clientHeight !== T.ch)){
     layoutPage();
     tops = null;
@@ -1164,6 +1186,40 @@ function setSidebar(open){
   $('backdrop').classList.toggle('show', open);
 }
 $('menubtn').addEventListener('click', () => setSidebar(!$('sidebar').classList.contains('show')));
+function applyToc(){                 // パソコンの目次の幅と、しまう/出す（スマホは setSidebar の重ね表示）
+  document.body.classList.toggle('notoc', tocHidden);
+  document.documentElement.style.setProperty('--tocw', tocW + 'px');
+  $('divider').title = tocHidden ? '右へドラッグ（またはクリック）で目次を出す' : 'ドラッグで目次の幅を変更（左端まで寄せるとしまう）';
+}
+$('divider').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  tocDrag = {x: e.clientX, moved: false, w: tocW};
+  try{ $('divider').setPointerCapture(e.pointerId); }catch(err){}
+  document.body.classList.add('tocdrag');
+});
+$('divider').addEventListener('pointermove', e => {
+  if (!tocDrag) return;
+  if (!tocDrag.moved && Math.abs(e.clientX - tocDrag.x) < 4) return;
+  tocDrag.moved = true;
+  const x = e.clientX - $('main').getBoundingClientRect().left;
+  tocHidden = x < 100;               // 左端近くまで寄せたらしまう
+  if (!tocHidden) tocW = Math.round(Math.max(160, Math.min(560, innerWidth / 2, x)));
+  applyToc();
+});
+function endTocDrag(){
+  if (!tocDrag) return;
+  if (!tocDrag.moved && tocHidden) tocHidden = false;   // しまった状態の帯はクリックでも開く
+  else if (tocHidden) tocW = tocDrag.w;                 // しまったときは、次に開く幅を元の幅にしておく
+  tocDrag = null;
+  document.body.classList.remove('tocdrag');
+  applyToc();
+  localStorage.setItem('roppo.toc', tocHidden ? 'hidden' : 'shown');
+  localStorage.setItem('roppo.tocw', String(tocW));
+  onScroll();                        // 本文の幅が変わったので、読んでいた条へ合わせ直す
+  if (!tocHidden && S && curSpyIdx >= 0) updateToc(S.spies[curSpyIdx]);   // しまっている間の移動に追いつく
+}
+$('divider').addEventListener('pointerup', endTocDrag);
+$('divider').addEventListener('pointercancel', endTocDrag);
 $('backdrop').addEventListener('click', () => setSidebar(false));
 window.addEventListener('hashchange', () => {
   const m = location.hash.match(/^#([a-z]+)\/(.+)$/);
@@ -1188,6 +1244,7 @@ document.addEventListener('click', e => {
 
 /* ================= 起動 ================= */
 (function boot(){
+  applyToc();
   syncLayoutUi();
   layoutPage();
   let key = localStorage.getItem('roppo.law') || 'minpo';
