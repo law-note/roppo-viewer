@@ -41,7 +41,7 @@
 
 ## 運用
 
-- **公開 URL**: https://natsunooda.github.io/roppo-viewer/ （GitHub Pages、main へ push すると自動反映）
+- **公開 URL**: https://law-kakomon.github.io/roppo-viewer/ （GitHub Pages、main へ push すると自動反映。2026-12-24 に URL から個人名を外すため組織 `law-kakomon` へ移管。旧 URL は `natsunooda` 側に同名の転送用リポを置いて生かしてあり、`#minpo/709` の指定も引き継ぐ）
 - **ローカルで開く**: `開く.command` をダブルクリック（サーバー未起動なら port 8124 で起動してからデフォルトブラウザで開く）
 - law_id 一覧: 憲法 321CONSTITUTION / 民法 129AC0000000089 / 商法 132AC0000000048 / 会社法 417AC0000000086 / 刑法 140AC0000000045 / 民訴 408AC0000000109 / 刑訴 323AC0000000131
 - 法令追加は `index.html` の `LAWS` 配列に 1 行足すだけ（e-Gov の law_id を調べて key/tab/full を設定）
