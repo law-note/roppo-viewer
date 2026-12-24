@@ -230,9 +230,9 @@ body.tate #page{
 }
 body.tate .lawmeta{
   margin:0; margin-block-end:var(--lh); padding:0; background:none; border:none; border-radius:0;
-  font-size:.82em; line-height:var(--lh); text-align:start;
+  font-size:.9em; line-height:var(--lh); text-align:start;
 }
-body.tate .lawmeta .lt{display:block; font-size:2em; line-height:calc(var(--lh) * 2); color:var(--fg); letter-spacing:.12em}
+body.tate .lawmeta .lt{display:block; font-size:1.9em; line-height:calc(var(--lh) * 2); color:var(--fg); letter-spacing:.12em}
 body.tate .enact{margin:0; font-size:.9em; line-height:var(--lh)}
 body.tate .shead{
   margin:0; padding:0; border:none; color:var(--fg); line-height:var(--lh); text-align:start;
@@ -248,7 +248,7 @@ body.tate .shead + .shead{margin-block-start:0}
 body.tate .art{margin:0; font-family:inherit; font-size:1em; line-height:var(--lh); border-radius:0}
 body.tate .art.flash,body.tate .shead.flash{background:var(--flash)}
 body.tate .acap{
-  margin:0; padding-inline-start:1em; font-size:.88em; line-height:var(--lh); text-align:start; color:var(--muted);
+  margin:0; padding-inline-start:1em; font-size:.92em; line-height:var(--lh); text-align:start; color:var(--muted);
   break-after:avoid;
 }
 body.tate .at,body.tate .pn{font-size:1em; color:var(--fg)}
@@ -263,7 +263,7 @@ body.tate .item .ibody{display:contents}
 body.tate .gen{margin:0; padding-inline-start:1em; text-indent:0}
 body.tate .twrap{margin:0; margin-block:calc(var(--lh) / 2); overflow:visible; text-indent:0}
 body.tate .ttitle{font-size:.88em}
-body.tate .ltable{width:100%; font-size:.88em; line-height:1.5; text-align:start}
+body.tate .ltable{width:100%; font-size:.92em; line-height:1.5; text-align:start}
 body.tate .ltable td{padding:3px 4px}
 body.tate ruby rt{font-size:.5em}
 
@@ -672,8 +672,9 @@ function layoutPage(){
   const n = danPref || Math.max(2, Math.min(4, Math.round(ch / 195)));
   const pitch = Math.floor(ch / n);                       // n 段でちょうど1画面
   const avail = pitch - 16;                               // 段間は最低 16px
-  const chars = Math.floor(avail / Math.max(12, Math.min(15, avail / 14)));   // 1行の字数（14字前後、文字は 12〜15px）
-  const fs = Math.min(16, Math.floor(avail / chars * 4) / 4);
+  const base = cw < 600 ? 12 : 11;                         // 文字の大きさの目安px（スマホは小さくしすぎない）
+  const chars = Math.floor(avail / base);                 // 1行の字数。段数を減らすほど増える
+  const fs = Math.floor(avail / chars * 4) / 4;           // 余りの分だけ文字を広げる
   const colh = chars * fs;                                // 段の高さは文字の整数倍、端数は段間へ
   const lh = Math.round(fs * 1.7);
   const w = Math.floor((Math.min(cw, 1240) - (cw < 600 ? 20 : 48)) / lh) * lh;
