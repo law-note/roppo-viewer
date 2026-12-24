@@ -228,10 +228,10 @@ body.tate #page{
   font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
   font-size:var(--fs); line-height:var(--lh); text-align:justify; orphans:1; widows:1;
 }
-/* 1段: 1行が画面いっぱいの高さなので、途中で止まると行が切れる。1画面ずつ止める（#snap は止まる位置の目印） */
-#snap{display:none; position:absolute; top:0; left:0; width:1px; pointer-events:none}
-body.dan1 #snap{display:block}
-body.dan1 #content{scroll-snap-type:y mandatory}
+/* 1段・1.5段: 1行が長く、途中で止まると行が切れて読めないので、段の頭で止める（#snap は止まる位置の目印） */
+#snap{display:none; position:absolute; top:0; left:0; width:1px; padding-bottom:var(--snaprest); pointer-events:none}
+body.dansnap #snap{display:block}
+body.dansnap #content{scroll-snap-type:y mandatory}
 #snap i{display:block; height:var(--pitch); scroll-snap-align:start; scroll-snap-stop:always}
 body.tate .lawmeta{
   margin:0; margin-block-end:var(--lh); padding:0; background:none; border:none; border-radius:0;
@@ -346,7 +346,7 @@ body.tocdrag{cursor:col-resize; user-select:none; -webkit-user-select:none}
       <button data-mode="yoko">横書き</button><button data-mode="tate" title="紙の六法のような縦書きの段組で表示">縦書き</button>
     </div>
     <select id="dan" title="1画面の段数" aria-label="1画面の段数">
-      <option value="0">段数 自動</option><option value="1">1段</option><option value="2">2段</option><option value="3">3段</option><option value="4">4段</option><option value="5">5段</option>
+      <option value="0">段数 自動</option><option value="1">1段</option><option value="1.5">1.5段</option><option value="2">2段</option><option value="3">3段</option><option value="4">4段</option><option value="5">5段</option>
     </select>
   </div>
   <div id="searchwrap">
@@ -420,11 +420,13 @@ let curLawKey = null;
 let tops = null;         // spies の offsetTop キャッシュ
 let curSpyIdx = -1;
 let tate = localStorage.getItem('roppo.layout') !== 'yoko';   // 縦書き（段組）表示か。既定は縦書き
-let danPref = +(localStorage.getItem('roppo.dan') ?? 2);      // 1画面の段数（0 = 自動）。既定は2段
+let danPref = localStorage.getItem('roppo.dan');              // 選んだ1画面の段数（'0' = 自動、null = 未選択で既定に従う）
+const isPhone = matchMedia('(max-width:600px), (max-height:500px) and (pointer:coarse)');   // 縦持ち・横持ちのスマホ
+const danNow = () => danPref !== null ? +danPref : isPhone.matches ? 1.5 : 2;   // 既定はスマホ1.5段・ほかは2段
 let tocHidden = localStorage.getItem('roppo.toc') === 'hidden';   // パソコンで目次をしまっているか
 let tocW = +(localStorage.getItem('roppo.tocw') || 300);          // パソコンでの目次の幅px
 let tocDrag = null;      // 境界線をドラッグ中 {x:押した位置, moved, w:元の幅}
-let T = null;            // 縦書きの寸法 {n:段数, pitch:段の間隔px, cw, ch:計算時の表示域}
+let T = null;            // 縦書きの寸法 {n:段数, cols:まるごと入る段数, pitch:段の間隔px, cw, ch:計算時の表示域}
 let pin = null;          // 縦書きでジャンプした先 {idx, top}。1段に複数の条が並ぶため、動かすまで現在位置を固定
 const $ = id => document.getElementById(id);
 const content = $('content'), page = $('page');
@@ -696,10 +698,13 @@ function buildMap(){
 /* ================= 縦書き（段組）の寸法 ================= */
 function layoutPage(){
   document.body.classList.toggle('tate', tate);
-  document.body.classList.toggle('dan1', tate && danPref === 1);
+  const dan = danNow();
+  $('dan').value = String(dan);
+  document.body.classList.toggle('dansnap', tate && dan > 0 && dan < 2);
   if (!tate){ T = null; return; }
   const cw = content.clientWidth, ch = content.clientHeight;
-  const n = danPref || Math.max(2, Math.min(4, Math.round(ch / 195)));
+  const n = dan || Math.max(2, Math.min(4, Math.round(ch / 195)));
+  const cols = Math.max(1, Math.floor(n));                // 1画面にまるごと入る段の数（1.5段なら1）
   const pitch = Math.floor(ch / n);                       // n 段でちょうど1画面
   const avail = pitch - 16;                               // 段間は最低 16px
   const base = 12;                                        // 文字の大きさpx
@@ -710,18 +715,19 @@ function layoutPage(){
   const w = Math.floor((Math.min(cw, 1600) - (cw < 600 ? 20 : 48)) / lh) * lh;
   const gap = pitch - colh;
   const st = page.style;
-  st.setProperty('--dan', n);
+  st.setProperty('--dan', cols);
   st.setProperty('--fs', fs + 'px');
   st.setProperty('--lh', lh + 'px');
   st.setProperty('--gap', gap + 'px');
   st.setProperty('--w', w + 'px');
-  st.setProperty('--pageh', (n * pitch - gap) + 'px');
+  st.setProperty('--pageh', (cols * pitch - gap) + 'px');
   document.documentElement.style.setProperty('--pitch', pitch + 'px');
-  T = {n, pitch, cw, ch};
+  document.documentElement.style.setProperty('--snaprest', (ch - cols * pitch) + 'px');   // 最後の段も頭で止まれる余白
+  T = {n, cols, pitch, cw, ch};
 }
-function buildSnap(base, st){        // 1段のとき、画面ごとに止まる目印を画面数だけ並べる
+function buildSnap(base, st){        // 1段・1.5段のとき、止まる目印を段の数だけ並べる
   const last = page.lastElementChild;
-  const count = tate && T.n === 1 && last
+  const count = tate && T.n < 2 && last
     ? Math.floor((last.getBoundingClientRect().bottom - base + st - 1) / T.pitch) + 1 : 0;
   if ($('snap').childElementCount !== count) $('snap').innerHTML = '<i></i>'.repeat(count);
 }
@@ -746,7 +752,6 @@ function syncLayoutUi(){
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on);
   });
-  $('dan').value = String(danPref);
 }
 function goSpy(i){                   // スパイ i の位置へ（縦書きは、その条が始まる段を先頭に）
   content.scrollTop = Math.max(0, tops[i] - (tate ? 0 : 8));
@@ -1181,7 +1186,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (!tate || !T || e.metaKey || e.ctrlKey || e.altKey) return;
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-  const step = {ArrowLeft: T.n, ArrowRight: -T.n, PageDown: T.n, PageUp: -T.n, ArrowDown: 1, ArrowUp: -1}[e.key];
+  const step = {ArrowLeft: T.cols, ArrowRight: -T.cols, PageDown: T.cols, PageUp: -T.cols, ArrowDown: 1, ArrowUp: -1}[e.key];
   if (!step) return;
   e.preventDefault();
   content.scrollTop = Math.max(0, (Math.round(content.scrollTop / T.pitch) + step) * T.pitch);
@@ -1192,8 +1197,8 @@ $('layout').addEventListener('click', e => {
   if (b) setLayout(b.dataset.mode);
 });
 $('dan').addEventListener('change', e => {
-  danPref = +e.target.value;
-  localStorage.setItem('roppo.dan', String(danPref));
+  danPref = e.target.value;
+  localStorage.setItem('roppo.dan', danPref);
   e.target.blur();                   // 選択後すぐ矢印キーでめくれるように
   relayout();
 });
