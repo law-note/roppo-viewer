@@ -24,13 +24,13 @@
 :root{
   --bg:#f7f6f3; --panel:#ffffff; --fg:#1f2328; --muted:#6b7280; --border:#e2e0da;
   --accent:#4a5fa5; --accent-weak:#eef1f9; --mark:#fde68a; --flash:#fff3bf;
-  --shadow:0 8px 24px rgba(0,0,0,.12);
+  --shadow:0 8px 24px rgba(0,0,0,.12); --rule:#b9b5ab;
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#15171b; --panel:#1d2026; --fg:#e6e4df; --muted:#9aa0a8; --border:#33373f;
     --accent:#8ea2d8; --accent-weak:#262c3a; --mark:#7a5d00; --flash:#4a3f10;
-    --shadow:0 8px 24px rgba(0,0,0,.5);
+    --shadow:0 8px 24px rgba(0,0,0,.5); --rule:#4b515c;
   }
 }
 *{box-sizing:border-box}
@@ -206,6 +206,67 @@ mark{background:var(--mark); color:inherit; border-radius:2px; padding:0 1px}
 .ltable td{border:1px solid var(--border); padding:5px 10px; vertical-align:top}
 ruby rt{font-size:8px; color:var(--muted)}
 
+/* ---------- 縦書き（紙の六法風の段組） ----------
+   #page を縦書きの段組にし、あふれた段が下へ続く性質を使う（段 = 横長の帯が縦に積まれる）。
+   寸法（--dan 段数 / --fs 文字 / --lh 行送り / --gap 段間 / --w 幅 / --pageh 高さ）は layoutPage() が決める */
+#layoutwrap{display:flex; align-items:center; gap:6px}
+#layout{display:flex; border:1px solid var(--border); border-radius:7px; overflow:hidden}
+#layout button{border:none; background:transparent; padding:5px 10px; font-size:13px; line-height:1; cursor:pointer; color:var(--muted)}
+#layout button:hover{background:var(--accent-weak)}
+#layout button.on{background:var(--accent-weak); color:var(--fg); font-weight:700}
+#dan{
+  display:none; border:1px solid var(--border); border-radius:7px; background:var(--panel); color:var(--fg);
+  font-family:inherit; font-size:13px; line-height:1; padding:4px 6px; cursor:pointer;
+}
+body.tate #dan{display:block}
+#crumbs .range{margin-left:auto; padding-left:14px; flex:0 0 auto; color:var(--muted); font-size:11.5px; font-variant-numeric:tabular-nums}
+body.tate #content{background:var(--panel); overflow-x:hidden; overflow-anchor:none}
+body.tate #page{
+  writing-mode:vertical-rl; box-sizing:content-box; max-width:none;
+  width:var(--w); height:var(--pageh); margin:0 auto; padding:calc(var(--gap) / 2) 0;
+  column-count:var(--dan); column-gap:var(--gap); column-rule:1px solid var(--rule); column-fill:auto;
+  font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  font-size:var(--fs); line-height:var(--lh); text-align:justify; orphans:1; widows:1;
+}
+body.tate .lawmeta{
+  margin:0; margin-block-end:var(--lh); padding:0; background:none; border:none; border-radius:0;
+  font-size:.82em; line-height:var(--lh); text-align:start;
+}
+body.tate .lawmeta .lt{display:block; font-size:2em; line-height:calc(var(--lh) * 2); color:var(--fg); letter-spacing:.12em}
+body.tate .enact{margin:0; font-size:.9em; line-height:var(--lh)}
+body.tate .shead{
+  margin:0; padding:0; border:none; color:var(--fg); line-height:var(--lh); text-align:start;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;
+  break-after:avoid; break-inside:avoid;
+}
+body.tate .sh-Preamble,body.tate .sh-Part{font-size:1.4em; margin-block:calc(var(--lh) * 2) var(--lh)}
+body.tate .sh-Chapter{font-size:1.2em; margin-block:var(--lh); padding-inline-start:1em}
+body.tate .sh-Section{font-size:1.05em; margin-block:var(--lh) 0; padding-inline-start:2em; color:var(--accent)}
+body.tate .sh-Subsection{font-size:1em; margin-block:var(--lh) 0; padding-inline-start:3em; color:var(--accent)}
+body.tate .sh-Division{font-size:1em; margin-block:var(--lh) 0; padding-inline-start:4em; color:var(--muted)}
+body.tate .shead + .shead{margin-block-start:0}
+body.tate .art{margin:0; font-family:inherit; font-size:1em; line-height:var(--lh); border-radius:0}
+body.tate .art.flash,body.tate .shead.flash{background:var(--flash)}
+body.tate .acap{
+  margin:0; padding-inline-start:1em; font-size:.88em; line-height:var(--lh); text-align:start; color:var(--muted);
+  break-after:avoid;
+}
+body.tate .at,body.tate .pn{font-size:1em; color:var(--fg)}
+body.tate .p{margin:0; padding-inline-start:1em; text-indent:-1em}
+body.tate .pre-p{margin:0; font-family:inherit; font-size:1em; line-height:var(--lh); text-indent:1em}
+body.tate .pcap{font-size:.88em; line-height:var(--lh); padding-inline-start:1em}
+/* 号: flex は段をまたいで分割されないブラウザがあるので、ぶら下げ字下げで組む */
+body.tate .item{display:block; margin:0; padding-inline-start:2em; text-indent:-1em}
+body.tate .item .item{padding-inline-start:1em}
+body.tate .item .ino{margin-inline-end:.5em; color:inherit}
+body.tate .item .ibody{display:contents}
+body.tate .gen{margin:0; padding-inline-start:1em; text-indent:0}
+body.tate .twrap{margin:0; margin-block:calc(var(--lh) / 2); overflow:visible; text-indent:0}
+body.tate .ttitle{font-size:.88em}
+body.tate .ltable{width:100%; font-size:.88em; line-height:1.5; text-align:start}
+body.tate .ltable td{padding:3px 4px}
+body.tate ruby rt{font-size:.5em}
+
 /* ---------- overlays ---------- */
 #loading{
   position:absolute; inset:0; display:none; align-items:center; justify-content:center;
@@ -242,6 +303,7 @@ ruby rt{font-size:8px; color:var(--muted)}
   #sidebar.show{transform:none}
   #q{width:150px}
   #page{padding:16px 16px 55vh}
+  body.tate #crumbs .cra, body.tate #crumbs .sep:has(+ .cra){display:none}   /* 条は右端の範囲表示で足りる */
 }
 </style>
 </head>
@@ -255,6 +317,14 @@ ruby rt{font-size:8px; color:var(--muted)}
     <button id="subbtn">関連法 ▾</button>
     <div id="subpanel"></div>
   </div>
+  <div id="layoutwrap">
+    <div id="layout" role="group" aria-label="組み方">
+      <button data-mode="yoko">横書き</button><button data-mode="tate" title="紙の六法のような縦書きの段組で表示">縦書き</button>
+    </div>
+    <select id="dan" title="1画面の段数" aria-label="1画面の段数">
+      <option value="0">段数 自動</option><option value="2">2段</option><option value="3">3段</option><option value="4">4段</option><option value="5">5段</option>
+    </select>
+  </div>
   <div id="searchwrap">
     <input id="q" type="text" placeholder="条数ジャンプ / 検索（例: 709, 398の22, 詐欺）" autocomplete="off">
     <div id="hits"></div>
@@ -267,7 +337,7 @@ ruby rt{font-size:8px; color:var(--muted)}
   <div id="backdrop"></div>
   <aside id="sidebar"></aside>
   <div id="right">
-    <div id="crumbs"></div>
+    <div id="crumbs">&nbsp;</div>
     <div id="content">
       <div id="page"></div>
       <div id="loading"><div class="spinner"></div><div id="loadmsg"></div></div>
@@ -323,6 +393,10 @@ let S = null;            // 現在表示中の parsed
 let curLawKey = null;
 let tops = null;         // spies の offsetTop キャッシュ
 let curSpyIdx = -1;
+let tate = localStorage.getItem('roppo.layout') === 'tate';   // 縦書き（段組）表示か
+let danPref = +(localStorage.getItem('roppo.dan') || 0);      // 1画面の段数（0 = 自動）
+let T = null;            // 縦書きの寸法 {n:段数, pitch:段の間隔px, cw, ch:計算時の表示域}
+let pin = null;          // 縦書きでジャンプした先 {idx, top}。1段に複数の条が並ぶため、動かすまで現在位置を固定
 const $ = id => document.getElementById(id);
 const content = $('content'), page = $('page');
 
@@ -518,7 +592,24 @@ function nodeRange(node){
 }
 
 /* ================= 表示の組み立て ================= */
+const kanjiDate = d => {             // 2026-04-01 → 二〇二六年四月一日（縦書き用）
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || '');
+  if (!m) return d || '';
+  const k = '〇一二三四五六七八九';
+  const two = n => (n >= 20 ? k[n / 10 | 0] : '') + (n >= 10 ? '十' : '') + (n % 10 ? k[n % 10] : '');
+  return [...m[1]].map(c => k[c]).join('') + '年' + two(+m[2]) + '月' + two(+m[3]) + '日';
+};
+function metaHtmlTate(){
+  const r = S.rev, parts = [];
+  if (S.unenforced) parts.push(`<b style="color:#e11d48">この法律は未施行です（施行予定　${esc(kanjiDate(S.unenforced))}）</b>`);
+  if (r.amendment_law_num)
+    parts.push(`${esc(r.amendment_law_num)}による改正まで反映（${esc(kanjiDate(r.amendment_enforcement_date))}施行）`);
+  else if (S.info.promulgation_date) parts.push(`公布　${esc(kanjiDate(S.info.promulgation_date))}`);
+  parts.push('出典　e-Gov 法令API（本則のみ・附則は省略）');
+  return `<div class="lawmeta"><b class="lt">${esc(S.lawTitle)}</b>（${esc(S.lawNum)}）<br>${parts.join('<br>')}</div>`;
+}
 function metaHtml(){
+  if (tate) return metaHtmlTate();
   const r = S.rev, parts = [];
   parts.push(`<b>${esc(S.lawTitle)}</b>（${esc(S.lawNum)}）`);
   if (S.unenforced)
@@ -536,8 +627,10 @@ function applyParsed(parsed){
   page.innerHTML = metaHtml() + S.html.join('');
   buildToc();
   buildMap();
+  layoutPage();
   tops = null;
   curSpyIdx = -1;
+  pin = null;
   $('hits').style.display = 'none';
 }
 
@@ -571,6 +664,57 @@ function buildMap(){
   bar.innerHTML = html + '<div id="mapmark"></div>';
 }
 
+/* ================= 縦書き（段組）の寸法 ================= */
+function layoutPage(){
+  document.body.classList.toggle('tate', tate);
+  if (!tate){ T = null; return; }
+  const cw = content.clientWidth, ch = content.clientHeight;
+  const n = danPref || Math.max(2, Math.min(4, Math.round(ch / 195)));
+  const pitch = Math.floor(ch / n);                       // n 段でちょうど1画面
+  const avail = pitch - 16;                               // 段間は最低 16px
+  const chars = Math.floor(avail / Math.max(12, Math.min(15, avail / 14)));   // 1行の字数（14字前後、文字は 12〜15px）
+  const fs = Math.min(16, Math.floor(avail / chars * 4) / 4);
+  const colh = chars * fs;                                // 段の高さは文字の整数倍、端数は段間へ
+  const lh = Math.round(fs * 1.7);
+  const w = Math.floor((Math.min(cw, 1240) - (cw < 600 ? 20 : 48)) / lh) * lh;
+  const gap = pitch - colh;
+  const st = page.style;
+  st.setProperty('--dan', n);
+  st.setProperty('--fs', fs + 'px');
+  st.setProperty('--lh', lh + 'px');
+  st.setProperty('--gap', gap + 'px');
+  st.setProperty('--w', w + 'px');
+  st.setProperty('--pageh', (n * pitch - gap) + 'px');
+  T = {n, pitch, cw, ch};
+}
+function setLayout(mode){
+  const next = mode === 'tate';
+  if (next === tate) return;
+  tate = next;
+  localStorage.setItem('roppo.layout', mode);
+  syncLayoutUi();
+  relayout();
+}
+function relayout(){                 // 組み方・段数を変えても、読んでいた条を保つ
+  if (S) page.querySelector('.lawmeta').outerHTML = metaHtml();
+  layoutPage();
+  tops = null;
+  pin = null;
+  onScroll();
+}
+function syncLayoutUi(){
+  document.querySelectorAll('#layout button').forEach(b => {
+    const on = (b.dataset.mode === 'tate') === tate;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  $('dan').value = String(danPref);
+}
+function goSpy(i){                   // スパイ i の位置へ（縦書きは、その条が始まる段を先頭に）
+  content.scrollTop = Math.max(0, tops[i] - (tate ? 0 : 8));
+  pin = tate ? {idx: i, top: content.scrollTop} : null;
+}
+
 /* ================= スクロール連動 ================= */
 let topsSH = -1;   // tops 計算時点の scrollHeight（レイアウト変化検知用）
 function computeTops(){
@@ -578,18 +722,23 @@ function computeTops(){
   const st = content.scrollTop;
   tops = S.spies.map(sp => {
     const el = document.getElementById(sp.dom);
-    return el ? el.getBoundingClientRect().top - base + st : 0;
+    const y = el ? el.getBoundingClientRect().top - base + st : 0;
+    return tate ? Math.floor(y / T.pitch) * T.pitch : y;    // 縦書きは「始まる段の上端」に丸める
   });
   topsSH = content.scrollHeight;
 }
 function revalidate(){
   // 折返し変化（ウィンドウ幅・フォント等）を検知したら、直前に読んでいた位置へ再アンカー
   if (!S) return;
+  if (tate && (content.clientWidth !== T.cw || content.clientHeight !== T.ch)){
+    layoutPage();
+    tops = null;
+  }
   if (!tops || content.scrollHeight !== topsSH){
-    const keep = curSpyIdx;
+    const keep = pin ? pin.idx : curSpyIdx;   // 起動・法令切替の直後は curSpyIdx が -1 なのでジャンプ先を優先
     computeTops();
     if (keep >= 0 && tops[keep] !== undefined){
-      content.scrollTop = Math.max(0, tops[keep] - 8);
+      goSpy(keep);
       updateToc(S.spies[keep]);   // 新レイアウトで目次スクロールも追従
     }
   }
@@ -598,6 +747,14 @@ function revalidate(){
 function currentSpyIndex(){
   if (!S || !S.spies.length) return -1;
   if (!tops) computeTops();
+  if (tate){
+    if (pin && Math.abs(content.scrollTop - pin.top) < 2) return pin.idx;
+    pin = null;
+    // 画面の一番上の段で最初に始まる条（無ければ、前の段から続いている条）
+    const y = Math.round(content.scrollTop / T.pitch) * T.pitch;
+    const i = firstSpyFrom(y);
+    return i < tops.length && tops[i] === y ? i : Math.max(0, i - 1);
+  }
   const y = content.scrollTop + 40;
   let lo = 0, hi = tops.length - 1, ans = 0;
   while (lo <= hi){
@@ -605,6 +762,30 @@ function currentSpyIndex(){
     if (tops[mid] <= y){ ans = mid; lo = mid + 1; } else hi = mid - 1;
   }
   return ans;
+}
+
+function firstSpyFrom(y){            // tops が y 以上になる最初のスパイ番号
+  let lo = 0, hi = tops.length;
+  while (lo < hi){
+    const mid = (lo + hi) >> 1;
+    if (tops[mid] < y) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+function updateRange(){              // 縦書き: この画面に載っている条の範囲（紙の六法の柱にあたる）
+  const el = $('crumbs').querySelector('.range');
+  if (!el) return;
+  let txt = '';
+  if (tate && S.arts.length){
+    const y = Math.round(content.scrollTop / T.pitch) * T.pitch;
+    const inView = S.spies.slice(firstSpyFrom(y), firstSpyFrom(y + T.n * T.pitch)).filter(sp => sp.label);
+    if (inView.length){
+      const a = S.arts[inView[0].art].disp.split('〜')[0];
+      const b = S.arts[inView[inView.length - 1].art].disp.split('〜').pop();
+      txt = a === b ? `${a}条` : `${a}〜${b}条`;
+    }
+  }
+  if (el.textContent !== txt) el.textContent = txt;
 }
 
 function onScroll(){
@@ -617,6 +798,7 @@ function onScroll(){
     updateToc(sp);
     updateMap(sp);
   }
+  if (idx >= 0) updateRange();
   saveScrollSoon();
 }
 
@@ -629,7 +811,7 @@ function updateCrumbs(sp){
   }
   if (sp.label)
     html += `<span class="sep">›</span><span class="cra">${esc(sp.label)}</span>`;
-  $('crumbs').innerHTML = html;
+  $('crumbs').innerHTML = html + '<span class="range" title="この画面に載っている条"></span>';
 }
 
 function updateToc(sp){
@@ -667,11 +849,11 @@ function scrollToDom(domId, flash){
   const i = S.spies.findIndex(sp => sp.dom === domId);
   const el = document.getElementById(domId);
   if (!el) return;
-  const top = (i >= 0 ? tops[i] : el.offsetTop) - 8;
   // 常に瞬間移動（smooth はフレーム駆動のため環境により無反応・巨大文書にも不向き）
-  content.scrollTop = Math.max(0, top);
+  if (i >= 0) goSpy(i);
+  else content.scrollTop = Math.max(0, el.offsetTop - 8);
   onScroll();
-  if (flash){
+  if (flash || tate){                // 縦書きは段の途中に来るので、見出しも一瞬色をつけて示す
     el.classList.add('flash');
     setTimeout(() => el.classList.remove('flash'), 1600);
   }
@@ -742,7 +924,7 @@ function restorePos(key){
   const i = +(localStorage.getItem('roppo.pos.' + key) || 0);
   if (S && S.spies[i]){
     if (!tops) computeTops();
-    content.scrollTop = Math.max(0, tops[i] - 8);
+    goSpy(i);
   } else content.scrollTop = 0;
 }
 
@@ -901,7 +1083,8 @@ content.addEventListener('scroll', onScroll, {passive: true});
 // scroll イベントが来ない環境（非表示タブ等）向けの保険
 let lastPolled = -1;
 setInterval(() => {
-  if (S && content.scrollTop !== lastPolled){
+  const resized = T && (content.clientWidth !== T.cw || content.clientHeight !== T.ch);
+  if (S && (resized || content.scrollTop !== lastPolled)){
     lastPolled = content.scrollTop;
     onScroll();
   }
@@ -955,6 +1138,26 @@ document.addEventListener('keydown', e => {
     $('q').select();
   }
 });
+// 縦書き: ← 次の画面 / → 前の画面（紙と同じく左へめくる）、↓↑ は1段ずつ
+document.addEventListener('keydown', e => {
+  if (!tate || !T || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const step = {ArrowLeft: T.n, ArrowRight: -T.n, PageDown: T.n, PageUp: -T.n, ArrowDown: 1, ArrowUp: -1}[e.key];
+  if (!step) return;
+  e.preventDefault();
+  content.scrollTop = Math.max(0, (Math.round(content.scrollTop / T.pitch) + step) * T.pitch);
+  onScroll();
+});
+$('layout').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) setLayout(b.dataset.mode);
+});
+$('dan').addEventListener('change', e => {
+  danPref = +e.target.value;
+  localStorage.setItem('roppo.dan', String(danPref));
+  e.target.blur();                   // 選択後すぐ矢印キーでめくれるように
+  relayout();
+});
 function setSidebar(open){
   $('sidebar').classList.toggle('show', open);
   $('backdrop').classList.toggle('show', open);
@@ -984,6 +1187,8 @@ document.addEventListener('click', e => {
 
 /* ================= 起動 ================= */
 (function boot(){
+  syncLayoutUi();
+  layoutPage();
   let key = localStorage.getItem('roppo.law') || 'minpo';
   let jumpTo = null;
   const m = location.hash.match(/^#([a-z]+)\/(.+)$/);
